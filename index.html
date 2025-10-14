@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethers BrowserProvider Demo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.15.0/ethers.umd.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-tr from-sky-400 to-yellow-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl p-6 max-w-2xl w-full bg-opacity-60 backdrop-blur-lg border border-transparent hover:border-white transition duration-3000">
+        <h1 class="text-2xl font-bold text-gray-800 mb-4">Ethers BrowserProvider Information</h1>
+        <div id="providerInfo" class="space-y-4" >
+            <p class="text-gray-600">Connect to a wallet (e.g., MetaMask) to see provider details.</p>
+        </div>
+        <button id="connectButton" class="mt-4 bg-purple-500 hover:bg-purple-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+            Provider Info
+        </button>
+    </div>
+
+    <script>
+        async function getProvider() {
+            try {
+                // Check if MetaMask or another Ethereum provider is available
+                if (!window.ethereum) {
+                    throw new Error("No Ethereum provider detected. Please install MetaMask.");
+                }
+
+                // Initialize the provider
+                const provider = new ethers.BrowserProvider(window.ethereum);
+
+                // Request account access
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+                // Get signer
+                const signer = await provider.getSigner();
+
+                // Get network details
+                const network = await provider.getNetwork();
+                const chainId = network.chainId;
+                const networkName = network.name;
+
+                // Get account address
+                const address = await signer.getAddress();
+
+                // Get balance
+                const balance = await provider.getBalance(address);
+                const formattedBalance = ethers.formatEther(balance);
+
+                // Get block number
+                const blockNumber = await provider.getBlockNumber();
+
+                // Prepare the information to display
+                const providerInfo = {
+                    providerType: "BrowserProvider",
+                    networkName: networkName || "Unknown",
+                    chainId: chainId.toString(),
+                    accountAddress: address,
+                    balance: `${formattedBalance} ETH`,
+                    latestBlockNumber: blockNumber.toString()
+                };
+
+                // Update the UI with provider information
+                const providerInfoDiv = document.getElementById('providerInfo');
+                providerInfoDiv.innerHTML = `
+                    <div class="bg-gray-100 p-4 rounded-lg">
+                        <h2 class="text-lg font-semibold text-gray-700">Provider Details</h2>
+                        <p><strong>Provider Type:</strong> ${providerInfo.providerType}</p>
+                        <p><strong>Network Name:</strong> ${providerInfo.networkName}</p>
+                        <p><strong>Chain ID:</strong> ${providerInfo.chainId}</p>
+                        <p><strong>Account Address:</strong> ${providerInfo.accountAddress}</p>
+                        <p><strong>Balance:</strong> ${providerInfo.balance}</p>
+                        <p><strong>Latest Block Number:</strong> ${providerInfo.latestBlockNumber}</p>
+                    </div>
+                `;
+
+                // Log to console for debugging
+                console.log("🛠️ PROVIDER DETAILS:", providerInfo);
+                console.log("🛠️ SIGNER:", signer);
+
+            } catch (error) {
+                console.error("Error:", error.message);
+                const providerInfoDiv = document.getElementById('providerInfo');
+                providerInfoDiv.innerHTML = `
+                    <div class="bg-red-100 p-4 rounded-lg text-red-700">
+                        <p><strong>Error:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Event listener for the connect button
+        document.getElementById('connectButton').addEventListener('click', getProvider);
+    </script>
+</body>
+</html>
